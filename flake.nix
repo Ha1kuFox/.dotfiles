@@ -30,6 +30,7 @@
       cspenguin-wine = pkgs.callPackage ./Packages/cspenguin/wine.nix {};
       concat = inputs.concat.packages.${system}.default;
       photocraft = pkgs.callPackage ./Packages/photocraft {};
+      rigby2d = pkgs.callPackage ./Packages/rigby2d {};
     };
 
     devShells.${system}.default = pkgs.mkShell {

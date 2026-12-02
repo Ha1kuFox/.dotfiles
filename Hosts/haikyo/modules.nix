@@ -17,5 +17,6 @@ _: {
     "noctalia"
     "photocraft"
     "ai-generation"
+    "rigby2d"
   ];
 }
