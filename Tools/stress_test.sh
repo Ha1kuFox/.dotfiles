@@ -89,6 +89,7 @@ Options:
       --gpu-backend NAME  auto | glmark2 | glmark2-wayland | vkmark | clpeak | none
       --scale FACTOR      multiply all stage durations (for example 0.5 or 2.0)
       --interval SEC      sensor sampling interval in seconds
+      --label NAME        label this run, for example "open case" or "closed case"
   -o, --output DIR        result directory (default: Tools/result)
       --temp-warn C       generic temperature warning threshold (default: 90)
       --temp-crit C       generic temperature critical threshold (default: 100)
@@ -209,6 +210,7 @@ DO_GPU=1
 GPU_BACKEND="auto"
 SCALE="1"
 INTERVAL_OVERRIDE=""
+LABEL=""
 OUT_DIR="$DEFAULT_OUT_DIR"
 TEMP_WARN="90"
 TEMP_CRIT="100"
@@ -266,6 +268,15 @@ parse_args() {
                 ;;
             --interval=*)
                 INTERVAL_OVERRIDE="${1#*=}"
+                shift
+                ;;
+            --label)
+                [[ $# -ge 2 ]] || die "Missing value for $1"
+                LABEL="$2"
+                shift 2
+                ;;
+            --label=*)
+                LABEL="${1#*=}"
                 shift
                 ;;
             -o|--output)
@@ -391,12 +402,21 @@ esac
 mkdir -p -- "$OUT_DIR" || die "Cannot create result directory: $OUT_DIR"
 OUT_DIR="$(cd -- "$OUT_DIR" && pwd -P)"
 
+# Keep Unicode letters in the label (for example "открытый") but make it
+# safe for a filename: no slashes, spaces or control characters.
+LABEL_SAFE=""
+if [[ -n "$LABEL" ]]; then
+    LABEL_SAFE="$(printf '%s' "$LABEL" \
+        | sed -E 's#[/[:space:][:cntrl:]]+#_#g; s#^_+##; s#_+$##')"
+    [[ -n "$LABEL_SAFE" ]] || die "Invalid --label: no usable characters."
+fi
+
 HOST="$(uname -n 2>/dev/null || echo unknown)"
 HOST_SAFE="$(printf '%s' "$HOST" | tr -c 'A-Za-z0-9._-' '_')"
 START_EPOCH="$(date +%s)"
 START_ISO="$(date -Is)"
 START_HUMAN="$(date '+%Y-%m-%d %H:%M:%S %Z')"
-RUN_ID="stress_test_${HOST_SAFE}_${PRESET}_$(date '+%Y%m%d-%H%M%S')"
+RUN_ID="stress_test_${HOST_SAFE}_${PRESET}_${LABEL_SAFE:+${LABEL_SAFE}_}$(date '+%Y%m%d-%H%M%S')"
 REPORT="$OUT_DIR/${RUN_ID}.txt"
 CSV_OUT="$OUT_DIR/${RUN_ID}.csv"
 
@@ -1474,6 +1494,7 @@ write_config_meta() {
     end_epoch="$(date +%s)"
     {
         printf 'preset\t%s\n' "$PRESET"
+        printf 'label\t%s\n' "$LABEL"
         printf 'scale\t%s\n' "$SCALE"
         printf 'cpu_time\t%s\n' "$CPU_TIME"
         printf 'mem_time\t%s\n' "$MEM_TIME"
@@ -1533,6 +1554,7 @@ generate_report() {
         printf '================================================================================\n'
         printf ' Host ............ %s\n' "$HOST"
         printf ' Preset .......... %s (time scale %s)\n' "$PRESET" "$SCALE"
+        printf ' Condition ....... %s\n' "${LABEL:-not specified}"
         printf ' Started ......... %s\n' "$START_HUMAN"
         printf ' Started (ISO) ... %s\n' "$START_ISO"
         printf ' Finished ........ %s\n' "$(date '+%Y-%m-%d %H:%M:%S %Z')"
@@ -2235,7 +2257,7 @@ PY
 # ------------------------------------------------------------
 # main
 # ------------------------------------------------------------
-log "Host: $HOST | preset: $PRESET | scale: $SCALE | result dir: $OUT_DIR"
+log "Host: $HOST | preset: $PRESET | scale: $SCALE | label: ${LABEL:-none} | result dir: $OUT_DIR"
 if (( ASSUME_YES == 0 )) && [[ -t 0 ]]; then
     printf 'This will stress CPU, RAM and GPU and can heat the machine. Continue? [y/N] '
     read -r answer
