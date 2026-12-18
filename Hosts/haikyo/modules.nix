@@ -1,9 +1,7 @@
 _: {
   mods = [
-    "cspenguin"
     "hypr"
     "system"
-    "concat"
     "happ"
     "vscode"
     "terminal"
@@ -16,7 +14,7 @@ _: {
     "keyring"
     "noctalia"
     "photocraft"
-    "ai-generation"
     "rigby2d"
+    "nix_cfg"
   ];
 }

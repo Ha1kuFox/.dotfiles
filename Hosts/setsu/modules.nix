@@ -10,5 +10,6 @@ _: {
     "recorder"
     "screenshot"
     "bluetooth"
+    "nix_cfg"
   ];
 }

@@ -13,5 +13,6 @@ _: {
     "screenshot"
     "noctalia"
     "keyring"
+    "nix_cfg"
   ];
 }
