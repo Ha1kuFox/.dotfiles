@@ -1,3 +1,4 @@
 .directory
 result
 Configs/hypr/.config/hypr/noctalia.lua
+Configs/kitty/.config/kitty/themes/noctalia.conf

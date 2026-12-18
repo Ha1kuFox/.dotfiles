@@ -2,7 +2,7 @@ default:
     just --help
 
 switch:
-    sudo nixos-rebuild switch --flake . --diff
+    sudo nixos-rebuild switch --flake "path:{{justfile_directory()}}" --diff --option substituters "https://cache.nixos.org"
 
 clean:
     sudo nix-collect-garbage -d

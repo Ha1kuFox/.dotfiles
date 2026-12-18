@@ -10,6 +10,7 @@ _: {
     "shell"
     "recorder"
     "godot"
+    "anytype"
     "screenshot"
     "keyring"
     "noctalia"
