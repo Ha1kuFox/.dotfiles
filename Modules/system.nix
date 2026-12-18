@@ -5,9 +5,6 @@
   ...
 }: {
   config = lib.mkIf (lib.elem "system" config.mods) {
-    # NIX
-    nix.settings.experimental-features = ["nix-command" "flakes"];
-    nixpkgs.config.allowUnfree = true;
     # NETWORK
     networking.networkmanager.enable = true;
     # USER
