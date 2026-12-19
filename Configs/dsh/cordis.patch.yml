@@ -1,9 +1,11 @@
 # MCP servers for the DSH CLI.
-# Run with: dsh-godot [web|--profile ...|other DSH arguments]
 #
 # Open Godot MCP also requires its Godot addon in each project:
 # addons/open_godot_mcp/ and Project Settings -> Plugins -> Open Godot MCP.
 # The editor bridge listens on localhost:6505; keep it local.
+#
+# Both servers use on-demand tool loading to avoid adding their full tool
+# schemas to every model request. Ask DSH to load the relevant tools as needed.
 - insert:
     - id: mcp-open-godot
       name: '@deepseek-ai/dsh-mcp-client'
@@ -12,7 +14,6 @@
         transport: stdio
         command: open-godot-mcp-server
         args: []
-        startupTimeoutMs: 30000
         toolLoading: on-demand
 
     - id: mcp-godot-docs
@@ -25,5 +26,4 @@
           - --from
           - git+https://github.com/NagoDaniel/godot_mcp
           - godot-docs-mcp
-        startupTimeoutMs: 60000
         toolLoading: on-demand
