@@ -10,6 +10,7 @@ _: {
     "shell"
     "recorder"
     "godot"
+    "dsh"
     "anytype"
     "screenshot"
     "keyring"
