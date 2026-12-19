@@ -17,5 +17,6 @@ _: {
     "photocraft"
     "rigby2d"
     "nix_cfg"
+    "hushmic"
   ];
 }
