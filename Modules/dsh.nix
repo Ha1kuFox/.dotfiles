@@ -29,7 +29,9 @@
     exec "''${server}" "$@"
   '';
 
-  dshGodot = pkgs.writeShellScriptBin "dsh-godot" ''
+  # Keep the regular dsh command, but apply this repo-managed MCP overlay
+  # to every DSH profile/entry mode.
+  dshWithGodot = pkgs.writeShellScriptBin "dsh" ''
     exec ${dsh}/bin/dsh \
       --patch ${../Configs/dsh/cordis.patch.yml} \
       "$@"
@@ -37,8 +39,7 @@
 in {
   config = lib.mkIf (lib.elem "dsh" config.mods) {
     environment.systemPackages = [
-      dsh
-      dshGodot
+      dshWithGodot
       openGodotMcp
       pkgs.uv
       pkgs.cargo
