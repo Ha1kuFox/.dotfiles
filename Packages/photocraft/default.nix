@@ -60,7 +60,11 @@
         rev = "ab45c375a1d8148a182e526d1627328addf5f2ca";
         hash = "sha256-KK9j2T0BGIaCmoqepZwsVK5EFJh7Whs9RUCt2gT5Xak=";
       };
-  version = (lib.importTOML (src + "/Cargo.toml")).workspace.package.version;
+  # Version is read from Cargo.toml at build time (cargo reads it directly).
+  # At `nix flake check --no-build` time `src` (a fetchFromGitHub FOD) isn't
+  # realised yet, so we can't read Cargo.toml here. Keep this in sync with the
+  # rev above; versionCheckHook verifies the binary reports the same version.
+  version = "0.23.1";
   runtimeLibraries = [
     dbus # libdbus-1.so.3: rfd's file dialogs talk to xdg-desktop-portal over D-Bus
     libGL # libEGL.so.1 (libglvnd)
@@ -77,33 +81,11 @@ in
     pname = "photocraft";
     inherit src version;
 
-    cargoLock = {
-      lockFile = src + "/Cargo.lock";
-      # Git dependencies need a hash; re-fetch with
-      # `nix run nixpkgs#nix-prefetch-git -- --url <url> --rev <rev>`
-      # when the workspace Cargo.toml moves a rev.
-      outputHashes = {
-        "craft-ai-agents-0.1.0" = "sha256-d/tJzTJVVDsVtBvpILMF3+eEDGTt9BEp71b2bB8cn7Q=";
-        "craft-print-0.1.0" = "sha256-2RrVvi2M//NindwPTZ/kikdrWPc09t6tmYFg1F2UriY=";
-        "craft-ui-0.1.0" = "sha256-2RrVvi2M//NindwPTZ/kikdrWPc09t6tmYFg1F2UriY=";
-        "craft-winprint-gdi-0.1.0" = "sha256-HGJ4iAWJxBVXc9bSitSSOma2nqn35KgWs2ATHUyjX1E=";
-        "winprint-0.2.1" = "sha256-32t8uIEiUHUzUYu4JowjFG8/CMvvFCdRgxd6mDBv0W4=";
-        "ecolor-0.37.0" = "sha256-Kmgvc5FI1Of6576Xvdyp29LySN9JIZFrDXrCuuLxQrY=";
-        "vectorcraft-geom-0.18.0" = "sha256-bX2yTI2K4Xk4YNoNcS2WxyjJyp09iVtEJlqV37fVytM=";
-        "winit-0.30.13" = "sha256-+67bk7cqhM5VHqROL3PeghmhKJvlPIxhU73ay45vaxw=";
-        "eframe-0.37.0" = "sha256-Kmgvc5FI1Of6576Xvdyp29LySN9JIZFrDXrCuuLxQrY=";
-        "egui-0.37.0" = "sha256-Kmgvc5FI1Of6576Xvdyp29LySN9JIZFrDXrCuuLxQrY=";
-        "egui-wgpu-0.37.0" = "sha256-Kmgvc5FI1Of6576Xvdyp29LySN9JIZFrDXrCuuLxQrY=";
-        "egui-winit-0.37.0" = "sha256-Kmgvc5FI1Of6576Xvdyp29LySN9JIZFrDXrCuuLxQrY=";
-        "egui_extras-0.37.0" = "sha256-Kmgvc5FI1Of6576Xvdyp29LySN9JIZFrDXrCuuLxQrY=";
-        "egui_glow-0.37.0" = "sha256-Kmgvc5FI1Of6576Xvdyp29LySN9JIZFrDXrCuuLxQrY=";
-        "egui_kittest-0.37.0" = "sha256-Kmgvc5FI1Of6576Xvdyp29LySN9JIZFrDXrCuuLxQrY=";
-        "emath-0.37.0" = "sha256-Kmgvc5FI1Of6576Xvdyp29LySN9JIZFrDXrCuuLxQrY=";
-        "epaint-0.37.0" = "sha256-Kmgvc5FI1Of6576Xvdyp29LySN9JIZFrDXrCuuLxQrY=";
-        "epaint_default_fonts-0.37.0" = "sha256-Kmgvc5FI1Of6576Xvdyp29LySN9JIZFrDXrCuuLxQrY=";
-        "vectorcraft-pathops-0.18.0" = "sha256-bX2yTI2K4Xk4YNoNcS2WxyjJyp09iVtEJlqV37fVytM=";
-      };
-    };
+    # `src` (fetchFromGitHub FOD) isn't realised at `nix flake check
+    # --no-build` time, so `readFile` on `Cargo.lock` inside import-cargo-lock
+    # would fail. Use the vendor hash instead; evaluation never needs src.
+    # Bump when the pinned rev above changes (Nix reports the correct value).
+    cargoHash = "sha256-5bmIcYEAOsiO1CuZZ6kKW0MTJRtltOmDc2fb3S8KZF4=";
 
     # `lib.getBin dbus` (not the dev output stdenv would pick): the app's portal
     # tests start their own `dbus-daemon` from PATH.

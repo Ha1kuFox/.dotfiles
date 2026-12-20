@@ -5,7 +5,17 @@
   inputs,
   ...
 }: let
-  dsh = inputs.llm-agents.packages.${pkgs.system}.dsh;
+  # Build dsh directly from the llm-agents package definition. Using
+  # `inputs.llm-agents.packages.${pkgs.system}.dsh` evaluates every package in
+  # that flake, and some of them (e.g. autolith) fetch sources with
+  # builtins.fetchTree at evaluation time. That makes evaluation depend on
+  # network access — under `sudo` the proxy env is stripped and the rebuild
+  # silently hangs before printing anything.
+  dsh = pkgs.callPackage (inputs.llm-agents.outPath + "/packages/dsh/package.nix") {
+    flake = inputs.llm-agents;
+    mkUpdater = import (inputs.llm-agents.outPath + "/lib/mk-updater.nix") {inherit (pkgs) lib;};
+    versionCheckHomeHook = pkgs.callPackage (inputs.llm-agents.outPath + "/packages/versionCheckHomeHook/package.nix") {};
+  };
 
   # Build the upstream server once per user, outside the immutable Nix store.
   openGodotMcp = pkgs.writeShellScriptBin "open-godot-mcp-server" ''
