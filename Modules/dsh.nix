@@ -17,32 +17,51 @@
     versionCheckHomeHook = pkgs.callPackage (inputs.llm-agents.outPath + "/packages/versionCheckHomeHook/package.nix") {};
   };
 
-  # Build the upstream server once per user, outside the immutable Nix store.
-  openGodotMcp = pkgs.writeShellScriptBin "open-godot-mcp-server" ''
-    set -euo pipefail
+  openGodotMcp = pkgs.callPackage ../Packages/open-godot-mcp {};
 
-    install_root="''${XDG_DATA_HOME:-''${HOME}/.local/share}/dsh-tools/open-godot-mcp"
-    server="''${install_root}/bin/open-godot-mcp-server"
+  # Install the Our Free Model plugin as an installation-owned DSH bundle.
+  # DSH resolves installation bundles before profile copies, so the plugin no
+  # longer needs a per-profile pnpm dependency or a vendored tarball.
+  ourFreeModel = pkgs.callPackage ../Packages/dsh-our-free-model {};
 
-    if [ ! -x "''${server}" ]; then
-      mkdir -p "''${install_root}"
-      export PATH="${lib.makeBinPath [pkgs.cargo pkgs.rustc pkgs.git]}"
-      export RUSTC="${pkgs.rustc}/bin/rustc"
-      cargo install \
-        --git https://github.com/OneStepAt4time/open-godot-mcp.git \
-        --tag v0.1.2 \
-        --locked \
-        --root "''${install_root}" \
-        --bin open-godot-mcp-server
-    fi
+  dshWithOurFreeModel = dsh.overrideAttrs (old: {
+    postInstall =
+      (old.postInstall or "")
+      + ''
+        ofm="$out/lib/node_modules/@deepseek-ai/dsh/node_modules/dsh-our-free-model"
+        cp -r ${ourFreeModel}/lib/node_modules/dsh-our-free-model "$ofm"
+        ${pkgs.jq}/bin/jq \
+          --arg spec "file:${ourFreeModel}/lib/node_modules/dsh-our-free-model" \
+          '.dependencies["dsh-our-free-model"] = $spec' \
+          "$out/lib/node_modules/@deepseek-ai/dsh/package.json" \
+          > "$out/lib/node_modules/@deepseek-ai/dsh/package.json.tmp"
+        mv "$out/lib/node_modules/@deepseek-ai/dsh/package.json.tmp" \
+          "$out/lib/node_modules/@deepseek-ai/dsh/package.json"
+      '';
+  });
 
-    exec "''${server}" "$@"
-  '';
+  # uvx must use a Nix-provided Python: uv's downloaded CPython is built for
+  # generic Linux and cannot start on NixOS. The upstream project also allows
+  # mcp 2.x while still importing the removed `mcp.server.fastmcp` module, so
+  # pin the 1.x line until upstream supports mcp 2.
+  godotDocsMcp = pkgs.writeShellApplication {
+    name = "godot-docs-mcp";
+    runtimeInputs = [pkgs.git pkgs.uv];
+    text = ''
+      export UV_PYTHON_DOWNLOADS=never
+      export UV_PYTHON_PREFERENCE=only-system
+      exec uvx \
+        --python ${pkgs.python312}/bin/python3 \
+        --with 'mcp[cli]<2' \
+        --from git+https://github.com/NagoDaniel/godot_mcp \
+        godot-docs-mcp "$@"
+    '';
+  };
 
   # Keep the regular dsh command, but apply this repo-managed MCP overlay
   # to every DSH profile/entry mode.
   dshWithGodot = pkgs.writeShellScriptBin "dsh" ''
-    exec ${dsh}/bin/dsh \
+    exec ${dshWithOurFreeModel}/bin/dsh \
       --patch ${../Configs/dsh/cordis.patch.yml} \
       "$@"
   '';
@@ -51,10 +70,14 @@ in {
     environment.systemPackages = [
       dshWithGodot
       openGodotMcp
+      godotDocsMcp
       pkgs.uv
-      pkgs.cargo
-      pkgs.rustc
       pkgs.git
+      # DSH's plugin manager shells out to pnpm for update checks and
+      # installing/removing profile plugins; without it those fail with
+      # `spawn pnpm ENOENT`.
+      pkgs.pnpm
+      pkgs.nodejs
     ];
   };
 }

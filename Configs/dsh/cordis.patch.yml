@@ -21,9 +21,15 @@
       config:
         serverName: godot-docs
         transport: stdio
-        command: uvx
-        args:
-          - --from
-          - git+https://github.com/NagoDaniel/godot_mcp
-          - godot-docs-mcp
+        command: godot-docs-mcp
+        args: []
         toolLoading: on-demand
+
+# The Our Free Model plugin is embedded in the Nix-built dsh installation.
+# Mark it managed so its in-app updater does not try to rewrite immutable
+# Nix store files; updates arrive through the dsh package / flake update.
+- id: our-free-model
+  name: dsh-our-free-model
+  config:
+    nativeCandidate: auto
+    distribution: managed
