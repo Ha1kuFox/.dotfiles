@@ -53,10 +53,12 @@
       export UV_PYTHON_DOWNLOADS=never
       export UV_PYTHON_PREFERENCE=only-system
       export LD_LIBRARY_PATH="${lib.makeLibraryPath [pkgs.stdenv.cc.cc.lib pkgs.zlib]}''${LD_LIBRARY_PATH:+:''${LD_LIBRARY_PATH}}"
+      # Pin the documentation server revision so tool behavior and prompt
+      # defaults do not change silently between rebuilds.
       exec uvx \
         --python ${pkgs.python312}/bin/python3 \
         --with 'mcp[cli]<2' \
-        --from git+https://github.com/NagoDaniel/godot_mcp \
+        --from git+https://github.com/NagoDaniel/godot_mcp@0729e408faa7122e64a751c813ebbc7934dad8e8 \
         godot-docs-mcp "$@"
     '';
   };
@@ -81,6 +83,13 @@ in {
       # `spawn pnpm ENOENT`.
       pkgs.pnpm
       pkgs.nodejs
+    ];
+
+    # DSH loads user-global instructions from $DSH_HOME/AGENTS.md. Keep the
+    # source in this dotfiles repository and expose it at the path DSH reads.
+    systemd.tmpfiles.rules = [
+      "d /home/user/.dsh 0700 user users -"
+      "L+ /home/user/.dsh/AGENTS.md - - - - ${../Configs/dsh/AGENTS.md}"
     ];
   };
 }

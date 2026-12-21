@@ -1,0 +1,52 @@
+--- a/crates/mcp-server/src/main.rs
++++ b/crates/mcp-server/src/main.rs
+@@ -715,7 +715,7 @@
+                     },
+                     {
+                         "name": "get_editor_screenshot",
+-                        "description": "Capture a PNG screenshot of the 2D or 3D editor viewport and return it as base64.",
++                        "description": "Capture a PNG screenshot of the 2D or 3D editor viewport and return it as an image.",
+                         "inputSchema": {
+                             "type": "object",
+                             "properties": {
+@@ -740,7 +740,7 @@
+                     },
+                     {
+                         "name": "get_game_screenshot",
+-                        "description": "Capture a PNG screenshot of the running game and return it as base64 (when available).",
++                        "description": "Capture a PNG screenshot of the running game and return it as an image (when available).",
+                         "inputSchema": {"type": "object", "properties": {}}
+                     },
+                     {
+@@ -1275,9 +1275,29 @@
+             let timeout_secs = if name == "run_project_export" { 600 } else { 60 };
+             match tokio::time::timeout(tokio::time::Duration::from_secs(timeout_secs), rx).await {
+                 Ok(Ok(reply)) => {
+-                    let mut tool_result = json!({
+-                        "content": [{ "type": "text", "text": reply.result.to_string() }]
++                    // Screenshot tools return PNG bytes as a base64 field inside
++                    // their JSON result. Emit a real MCP image block so clients
++                    // can normalize and store the image instead of paying for
++                    // a huge base64 string in the text transcript.
++                    let is_png = reply.result.get("format").and_then(Value::as_str) == Some("png");
++                    let screenshot = if is_png {
++                        reply.result.get("base64").and_then(Value::as_str).map(|bytes| {
++                            let mut metadata = reply.result.clone();
++                            if let Some(object) = metadata.as_object_mut() {
++                                object.remove("base64");
++                            }
++                            json!([
++                                { "type": "text", "text": metadata.to_string() },
++                                { "type": "image", "data": bytes, "mimeType": "image/png" }
++                            ])
++                        })
++                    } else {
++                        None
++                    };
++                    let content = screenshot.unwrap_or_else(|| {
++                        json!([{ "type": "text", "text": reply.result.to_string() }])
+                     });
++                    let mut tool_result = json!({ "content": content });
+                     if reply.is_error {
+                         tool_result["isError"] = Value::Bool(true);
+                     }

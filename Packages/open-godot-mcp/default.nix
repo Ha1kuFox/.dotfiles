@@ -17,6 +17,11 @@ rustPlatform.buildRustPackage {
     hash = "sha256-yA5E9xZ16wwwHXZ/j74oemvn3LUO0gOZBpVd98SHtcw=";
   };
 
+  # Upstream returns screenshots as base64 inside a text JSON result. Emit a
+  # standard MCP image content block instead so DSH can normalize, cache, and
+  # bound the image instead of carrying the base64 payload in model context.
+  patches = [./image-content.patch];
+
   cargoHash = "sha256-44A7xy51VX5PIzyzHcpcyySdupoUm28WSRaivdipUd8=";
 
   meta = {
