@@ -43,13 +43,16 @@
   # uvx must use a Nix-provided Python: uv's downloaded CPython is built for
   # generic Linux and cannot start on NixOS. The upstream project also allows
   # mcp 2.x while still importing the removed `mcp.server.fastmcp` module, so
-  # pin the 1.x line until upstream supports mcp 2.
+  # pin the 1.x line until upstream supports mcp 2. The PyPI wheels (numpy and
+  # onnxruntime among them) also load libstdc++ and zlib at runtime, which a
+  # Nix Python does not put on its own dlopen search path.
   godotDocsMcp = pkgs.writeShellApplication {
     name = "godot-docs-mcp";
     runtimeInputs = [pkgs.git pkgs.uv];
     text = ''
       export UV_PYTHON_DOWNLOADS=never
       export UV_PYTHON_PREFERENCE=only-system
+      export LD_LIBRARY_PATH="${lib.makeLibraryPath [pkgs.stdenv.cc.cc.lib pkgs.zlib]}''${LD_LIBRARY_PATH:+:''${LD_LIBRARY_PATH}}"
       exec uvx \
         --python ${pkgs.python312}/bin/python3 \
         --with 'mcp[cli]<2' \
